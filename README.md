@@ -1,38 +1,36 @@
 # Scarlett Setup
 
-Asistente portátil de instalación y configuración automática para el ecosistema **Scarlett** (**Scarlett Launcher**, **Scarlett Server** y ports de compatibilidad).
+Portable guided installer and zero-config setup wizard for the **Scarlett** ecosystem (**Scarlett Launcher**, **Scarlett Server**, and compatibility ports).
 
-Pensado para usuarios sin conocimientos técnicos: descarga un único ejecutable (`ScarlettSetup.exe`), elige qué quieres instalar y deja todo configurado automáticamente.
+Designed for non-technical users: download a single portable executable (`ScarlettSetup.exe`), choose what you want to install, and let the wizard download, verify, and configure everything automatically.
 
-## Funcionalidades
+## Features
 
-- **Portable en un único ejecutable** (`win-x64` self-contained, no requiere instalar .NET previamente ni permisos de Administrador por defecto).
-- **Instalación modular**: elige instalar **solo Launcher**, **solo Server** o **ambos**.
-- **Detección e importación inteligente de ports existentes**: detecta instalaciones previas (VODKA Roaming/Local, LarpCity, CNF-Larp, Victory, etc.) y permite **copiar o mover** tus **shaders, blobs de pipeline, partidas y mods** sin tener que recompilar nada.
-- **Asesor de hardware (GPU / VRAM / CPU)**: detecta tu tarjeta gráfica y recomienda automáticamente el port óptimo (por ejemplo `VODKA` en NVIDIA RTX o `Larp-AMD (iceboerg)` en Radeon) junto con el preset de VRAM adecuado.
-- **Configuración segura sin pérdidas**: combina `config.json` y `server-config.json` preservando favoritos, identidad o ajustes existentes si re-ejecutas el asistente.
-- **Accesos directos y guía interactiva**: crea accesos directos opcionales en Escritorio / Menú Inicio y abre Launcher/Server con su tour interactivo activado.
+- **Single portable executable** (`win-x64` self-contained — no pre-installed .NET runtime or Administrator permissions required by default).
+- **Modular installation**: install **Scarlett Launcher only**, **Scarlett Server only**, or **both**.
+- **Smart discovery & import of existing ports**: automatically detects previous installations (VODKA Roaming/Local, LarpCity, CNF-Larp, Victory, etc.) and lets you **copy or move** your **compiled shaders, pipeline caches, saves, and mods** so you never have to recompile shaders from scratch.
+- **Hardware advisor (GPU / VRAM / CPU)**: inspects your GPU and VRAM and automatically recommends the best compatibility port (e.g., `VODKA` on NVIDIA RTX or `Larp-AMD (iceboerg)` on Radeon) along with the optimal VRAM preset.
+- **Non-destructive config merge**: merges `config.json` and `server-config.json` safely, preserving existing favorites, identity keys, or settings if you re-run the wizard.
+- **Shortcuts & interactive guide**: optionally creates Desktop / Start Menu shortcuts and launches Scarlett Launcher / Scarlett Server straight into their skippable interactive tour.
 
-## Arquitectura preparada para Linux y macOS
+## Architecture Ready for Linux & macOS
 
-La solución separa la lógica de negocio multiplataforma del frontend nativo:
+The solution separates cross-platform business logic from native UI frontends:
 
-- `src/ScarlettSetup.Core` (`net8.0`): detección de catálogo, motor de recomendación, escáner/importador de ports, cliente de GitHub Releases con verificación SHA-256 y orquestación. Sin dependencias de Win32 ni WPF.
-- `src/ScarlettSetup.Windows` (`net8.0-windows`): wizard WPF portable + `WindowsPlatformProbe` (DXGI, memoria, accesos directos `.lnk`).
-- Futuro: añadir `src/ScarlettSetup.Linux` / `src/ScarlettSetup.MacOs` (Avalonia o CLI TUI) implementando `IPlatformProbe` y añadiendo los jobs `linux-x64` y `osx-arm64` en `.github/workflows/release.yml`.
+- `src/ScarlettSetup.Core` (`net8.0`): port catalog, hardware recommendation engine, existing port scanner/importer, SHA-256 verified GitHub Release client, and setup orchestrator. Zero Win32 or WPF dependencies.
+- `src/ScarlettSetup.Windows` (`net8.0-windows`): portable WPF setup wizard + `WindowsPlatformProbe` (DXGI GPU inspection, RAM/CPU detection, `.lnk` shortcut creation).
+- **Future targets**: add `src/ScarlettSetup.Linux` / `src/ScarlettSetup.MacOs` (Avalonia or terminal TUI) implementing `IPlatformProbe`, and enable the `linux-x64` / `osx-arm64` jobs in `.github/workflows/release.yml`.
 
-## Compilación local
+## Local Build & Portable Publish
 
 ```powershell
 dotnet test tests/ScarlettSetup.Tests/ScarlettSetup.Tests.csproj -c Release
 dotnet publish src/ScarlettSetup.Windows/ScarlettSetup.Windows.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o dist/win-x64
 ```
 
-## Publicar en GitHub
+## Releasing on GitHub
 
 ```powershell
-git remote add origin https://github.com/JAlquezar/ScarlettSetup.git
-git push -u origin main
 git tag v1.0.0
 git push origin v1.0.0
 ```
