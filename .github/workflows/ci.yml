@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  core-linux:
+    name: Core & Tests (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet test tests/ScarlettSetup.Tests/ScarlettSetup.Tests.csproj -c Release --nologo
+
+  windows-wizard:
+    name: Full Solution & Portable Publish (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet build ScarlettSetup.sln -c Release --nologo
+      - run: dotnet test tests/ScarlettSetup.Tests/ScarlettSetup.Tests.csproj -c Release --nologo
+      - name: Smoke-test Single-File Portable Publish
+        shell: pwsh
+        run: |
+          dotnet publish src/ScarlettSetup.Windows/ScarlettSetup.Windows.csproj `
+            -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -o dist/win-x64 --nologo
+          if (-not (Test-Path "dist/win-x64/ScarlettSetup.exe")) { throw "ScarlettSetup.exe missing" }

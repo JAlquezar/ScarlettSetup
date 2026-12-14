@@ -1,0 +1,79 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build Portable Windows Setup
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Run Unit Tests
+        run: dotnet test tests/ScarlettSetup.Tests/ScarlettSetup.Tests.csproj -c Release --nologo
+
+      - name: Publish Single-File Portable EXE
+        shell: pwsh
+        run: |
+          $tag = "${{ github.event_name }}" -eq "workflow_dispatch" ? "${{ inputs.tag }}" : "${{ github.ref_name }}"
+          if (-not $tag.StartsWith("v")) { $tag = "v$tag" }
+          $ver = ($tag -replace '^v', '') -replace '-.*$', ''
+
+          New-Item -ItemType Directory -Force "dist/stage" | Out-Null
+          New-Item -ItemType Directory -Force "dist/release" | Out-Null
+
+          dotnet publish src/ScarlettSetup.Windows/ScarlettSetup.Windows.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:Version=$ver `
+            -o dist/stage `
+            --nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $exeName = "ScarlettSetup-$tag-win-x64.exe"
+          $exePath = "dist/release/$exeName"
+          Copy-Item "dist/stage/ScarlettSetup.exe" $exePath -Force
+
+          $hash = (Get-FileHash -Path $exePath -Algorithm SHA256).Hash.ToLowerInvariant()
+          $sumsPath = (Join-Path (Resolve-Path "dist/release").Path "SHA256SUMS.txt")
+          [System.IO.File]::WriteAllText($sumsPath, "$hash  $exeName`n", [System.Text.UTF8Encoding]::new($false))
+
+          "TAG=$tag" >> $env:GITHUB_ENV
+          "EXE_PATH=$exePath" >> $env:GITHUB_ENV
+          "SUMS_PATH=dist/release/SHA256SUMS.txt" >> $env:GITHUB_ENV
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          gh release create "$env:TAG" "$env:EXE_PATH" "$env:SUMS_PATH" `
+            --title "Scarlett Setup $env:TAG" `
+            --generate-notes
+
+  # Future cross-platform jobs:
+  # build-linux:
+  #   runs-on: ubuntu-latest
+  #   ... publish ScarlettSetup.Linux (-r linux-x64)
+  # build-macos:
+  #   runs-on: macos-latest
+  #   ... publish ScarlettSetup.MacOs (-r osx-arm64)

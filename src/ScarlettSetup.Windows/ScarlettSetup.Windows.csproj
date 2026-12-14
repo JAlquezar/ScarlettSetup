@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>ScarlettSetup</AssemblyName>
+    <RootNamespace>ScarlettSetup.Windows</RootNamespace>
+    <Version>1.0.0</Version>
+    <Authors>JAlquezar</Authors>
+    <Company>Scarlett</Company>
+    <Product>Scarlett Setup Wizard</Product>
+    <Description>Portable single-executable guided installer for Scarlett Launcher, Scarlett Server, and compatibility ports.</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <ApplicationIcon>assets\app.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ScarlettSetup.Core\ScarlettSetup.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="assets\app.png" />
+    <Resource Include="assets\app.ico" />
+  </ItemGroup>
+
+</Project>

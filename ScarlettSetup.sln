@@ -1,0 +1,33 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ScarlettSetup.Core", "src\ScarlettSetup.Core\ScarlettSetup.Core.csproj", "{B4C71F5A-6C12-4A43-9F74-2D38B7A3B101}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ScarlettSetup.Windows", "src\ScarlettSetup.Windows\ScarlettSetup.Windows.csproj", "{B4C71F5A-6C12-4A43-9F74-2D38B7A3B102}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ScarlettSetup.Tests", "tests\ScarlettSetup.Tests\ScarlettSetup.Tests.csproj", "{B4C71F5A-6C12-4A43-9F74-2D38B7A3B103}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{B4C71F5A-6C12-4A43-9F74-2D38B7A3B101}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B4C71F5A-6C12-4A43-9F74-2D38B7A3B101}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B4C71F5A-6C12-4A43-9F74-2D38B7A3B101}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B4C71F5A-6C12-4A43-9F74-2D38B7A3B101}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B4C71F5A-6C12-4A43-9F74-2D38B7A3B102}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B4C71F5A-6C12-4A43-9F74-2D38B7A3B102}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B4C71F5A-6C12-4A43-9F74-2D38B7A3B102}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B4C71F5A-6C12-4A43-9F74-2D38B7A3B102}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B4C71F5A-6C12-4A43-9F74-2D38B7A3B103}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B4C71F5A-6C12-4A43-9F74-2D38B7A3B103}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B4C71F5A-6C12-4A43-9F74-2D38B7A3B103}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B4C71F5A-6C12-4A43-9F74-2D38B7A3B103}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

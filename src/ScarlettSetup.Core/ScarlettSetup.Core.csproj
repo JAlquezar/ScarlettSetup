@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ScarlettSetup.Core</AssemblyName>
+    <RootNamespace>ScarlettSetup.Core</RootNamespace>
+    <Version>1.0.0</Version>
+    <Authors>JAlquezar</Authors>
+    <Company>Scarlett</Company>
+    <Product>Scarlett Setup Core</Product>
+    <Description>Cross-platform core logic for Scarlett Ecosystem guided installer (hardware advisor, port discovery/import, GitHub releases, and zero-config setup).</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="catalog\runners.json" LogicalName="ScarlettSetup.Core.catalog.runners.json" />
+    <EmbeddedResource Include="locales\es.json" LogicalName="ScarlettSetup.Core.locales.es.json" />
+    <EmbeddedResource Include="locales\en.json" LogicalName="ScarlettSetup.Core.locales.en.json" />
+  </ItemGroup>
+
+</Project>
