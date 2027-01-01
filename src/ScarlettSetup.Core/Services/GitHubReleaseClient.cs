@@ -1,5 +1,4 @@
 using System.IO.Compression;
-using System.Net;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -23,8 +22,6 @@ public sealed record ReleasePackageInfo(
 
 public sealed class GitHubReleaseClient
 {
-    public const string DefaultMasterHubUrl = "https://scarlett-hub.onrender.com";
-
     private readonly HttpClient _apiHttp;
     private readonly HttpClient _downloadHttp;
 
@@ -39,86 +36,59 @@ public sealed class GitHubReleaseClient
         {
             _apiHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
             _apiHttp.DefaultRequestHeaders.UserAgent.ParseAdd("ScarlettSetup/1.0");
-            _apiHttp.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
 
             _downloadHttp = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
             _downloadHttp.DefaultRequestHeaders.UserAgent.ParseAdd("ScarlettSetup/1.0");
         }
     }
 
-    public async Task<ReleasePackageInfo?> GetReleaseAsync(
-        string owner,
-        string repo,
-        string tagFilter = "",
-        bool includePrereleases = false,
-        string? hubFallbackUrl = DefaultMasterHubUrl,
-        CancellationToken ct = default)
-    {
-        if (string.IsNullOrWhiteSpace(tagFilter) && !includePrereleases)
-        {
-            try
-            {
-                using HttpResponseMessage res = await _apiHttp.GetAsync(
-                    $"https://api.github.com/repos/{owner}/{repo}/releases/latest", ct);
-                if (res.IsSuccessStatusCode)
-                {
-                    using JsonDocument doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct));
-                    return ParseGitHubRelease(doc.RootElement);
-                }
-                if (res.StatusCode is not (HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests or HttpStatusCode.NotFound))
-                    res.EnsureSuccessStatusCode();
-            }
-            catch (HttpRequestException) { /* try list / hub fallback */ }
-            catch (TaskCanceledException) when (!ct.IsCancellationRequested) { }
-        }
+    /// <summary>
+    /// The last release, from GitHub and from nowhere else: what it says is installed and run.
+    /// Null when GitHub cannot be asked or has none.
+    /// </summary>
+    public async Task<ReleasePackageInfo?> GetReleaseAsync(string owner, string repo, CancellationToken ct = default) =>
+        await AskAsync(() => FromApiAsync(owner, repo, ct), ct) ?? await AskAsync(() => FromPageAsync(owner, repo, ct), ct);
 
+    private static async Task<ReleasePackageInfo?> AskAsync(Func<Task<ReleasePackageInfo?>> ask, CancellationToken ct)
+    {
         try
         {
-            using HttpResponseMessage listRes = await _apiHttp.GetAsync(
-                $"https://api.github.com/repos/{owner}/{repo}/releases?per_page=15", ct);
-            if (listRes.IsSuccessStatusCode)
-            {
-                using JsonDocument doc = JsonDocument.Parse(await listRes.Content.ReadAsStringAsync(ct));
-                if (doc.RootElement.ValueKind == JsonValueKind.Array)
-                {
-                    foreach (JsonElement rel in doc.RootElement.EnumerateArray())
-                    {
-                        bool draft = rel.TryGetProperty("draft", out JsonElement dr) && dr.GetBoolean();
-                        bool pre = rel.TryGetProperty("prerelease", out JsonElement pr) && pr.GetBoolean();
-                        if (draft || (pre && !includePrereleases))
-                            continue;
-
-                        string tag = rel.TryGetProperty("tag_name", out JsonElement tg) ? (tg.GetString() ?? "") : "";
-                        if (!string.IsNullOrWhiteSpace(tagFilter)
-                            && !tag.Contains(tagFilter, StringComparison.OrdinalIgnoreCase))
-                        {
-                            continue;
-                        }
-                        return ParseGitHubRelease(rel);
-                    }
-                }
-            }
+            return await ask();
         }
-        catch (HttpRequestException) { }
-        catch (TaskCanceledException) when (!ct.IsCancellationRequested) { }
-
-        if (!string.IsNullOrWhiteSpace(hubFallbackUrl))
+        catch (Exception ex) when (ex is HttpRequestException or JsonException || (ex is OperationCanceledException && !ct.IsCancellationRequested))
         {
-            string cleanHub = hubFallbackUrl.Trim().TrimEnd('/');
-            try
-            {
-                using HttpResponseMessage hubRes = await _apiHttp.GetAsync(
-                    $"{cleanHub}/api/v1/releases/latest?repo={Uri.EscapeDataString(repo)}", ct);
-                if (hubRes.IsSuccessStatusCode)
-                {
-                    using JsonDocument doc = JsonDocument.Parse(await hubRes.Content.ReadAsStringAsync(ct));
-                    return ParseHubRelease(doc.RootElement);
-                }
-            }
-            catch { }
+            return null;
         }
+    }
 
-        return null;
+    private async Task<ReleasePackageInfo?> FromApiAsync(string owner, string repo, CancellationToken ct)
+    {
+        using var ask = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{owner}/{repo}/releases/latest");
+        ask.Headers.Accept.ParseAdd("application/vnd.github+json");
+        using HttpResponseMessage res = await _apiHttp.SendAsync(ask, ct);
+        if (!res.IsSuccessStatusCode)
+            return null;
+        using JsonDocument doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct));
+        return ParseGitHubRelease(doc.RootElement);
+    }
+
+    /// <summary>
+    /// The API answers 60 times an hour to everyone behind the same connection. The page of the last release has no
+    /// such limit: the address it leads to says the version, and the names of our files come from it.
+    /// </summary>
+    private async Task<ReleasePackageInfo?> FromPageAsync(string owner, string repo, CancellationToken ct)
+    {
+        string site = $"https://github.com/{owner}/{repo}/releases";
+        using var ask = new HttpRequestMessage(HttpMethod.Head, $"{site}/latest");
+        using HttpResponseMessage res = await _apiHttp.SendAsync(ask, ct);
+        string page = res.RequestMessage?.RequestUri?.AbsoluteUri ?? "";
+        Match m = Regex.Match(page, $@"^{Regex.Escape(site)}/tag/(v\d+\.\d+\.\d+)$", RegexOptions.IgnoreCase);
+        if (!res.IsSuccessStatusCode || !m.Success)
+            return null;
+
+        string tag = m.Groups[1].Value;
+        ReleaseAssetInfo File(string name) => new(name, $"{site}/download/{tag}/{name}", 0, null);
+        return new ReleasePackageInfo(tag, page, [File($"{repo}-{tag}-win-x64.zip"), File("SHA256SUMS.txt")]);
     }
 
     public static ReleaseAssetInfo? SelectBestZipAsset(
@@ -310,19 +280,11 @@ public sealed class GitHubReleaseClient
     {
         string tag = root.TryGetProperty("tag_name", out JsonElement t) ? (t.GetString() ?? "") : "";
         string html = root.TryGetProperty("html_url", out JsonElement hu) ? (hu.GetString() ?? "") : "";
-        var list = ParseAssets(root, "browser_download_url");
+        var list = ParseAssets(root);
         return new ReleasePackageInfo(tag, html, list);
     }
 
-    private static ReleasePackageInfo ParseHubRelease(JsonElement root)
-    {
-        string tag = root.TryGetProperty("tag", out JsonElement t) ? (t.GetString() ?? "") : "";
-        string html = root.TryGetProperty("htmlUrl", out JsonElement hu) ? (hu.GetString() ?? "") : "";
-        var list = ParseAssets(root, "url");
-        return new ReleasePackageInfo(tag, html, list);
-    }
-
-    private static List<ReleaseAssetInfo> ParseAssets(JsonElement root, string urlProp)
+    private static List<ReleaseAssetInfo> ParseAssets(JsonElement root)
     {
         var list = new List<ReleaseAssetInfo>();
         if (!root.TryGetProperty("assets", out JsonElement assets) || assets.ValueKind != JsonValueKind.Array)
@@ -331,7 +293,7 @@ public sealed class GitHubReleaseClient
         foreach (JsonElement a in assets.EnumerateArray())
         {
             string name = a.TryGetProperty("name", out JsonElement nm) ? (nm.GetString() ?? "") : "";
-            string url = a.TryGetProperty(urlProp, out JsonElement u) ? (u.GetString() ?? "") : "";
+            string url = a.TryGetProperty("browser_download_url", out JsonElement u) ? (u.GetString() ?? "") : "";
             if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(url))
                 continue;
 
@@ -341,10 +303,6 @@ public sealed class GitHubReleaseClient
                 && ds.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
             {
                 sha = ds["sha256:".Length..].Trim();
-            }
-            else if (a.TryGetProperty("sha256", out JsonElement sh) && sh.GetString() is string shStr)
-            {
-                sha = shStr.Trim();
             }
             list.Add(new ReleaseAssetInfo(name, url, size, sha));
         }

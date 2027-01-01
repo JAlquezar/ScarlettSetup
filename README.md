@@ -35,8 +35,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) before you send a change, and [SECURITY.m
 ## Releasing on GitHub
 
 ```powershell
-git tag v1.2.0
-git push origin v1.2.0
+git tag v1.2.1
+git push origin v1.2.1
 ```
 
 The first line of `RELEASE_NOTES.md` must end with the tag for those notes to be used.
