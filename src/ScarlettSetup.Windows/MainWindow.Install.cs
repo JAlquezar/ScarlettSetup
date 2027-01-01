@@ -61,20 +61,7 @@ public partial class MainWindow
             if (RadPortImport.IsChecked == true && _currentInspection is not null)
             {
                 mode = PortActionMode.ImportExisting;
-                PortCatalogEntry target = _catalog.FirstOrDefault(c =>
-                    c.Id.Equals(_currentInspection.SuggestedTargetPortId, StringComparison.OrdinalIgnoreCase))
-                    ?? chosenPort
-                    ?? _catalog[0];
-
-                importPlan = new PortImportPlan(
-                    _currentInspection,
-                    target,
-                    IncludeBinaries: _currentInspection.HasBinaries,
-                    IncludeRuntimes: _currentInspection.HasRuntimes,
-                    IncludeCache: _currentInspection.CacheFileCount > 0,
-                    IncludeSaves: _currentInspection.HasSaves,
-                    IncludeMods: _currentInspection.ModCount > 0,
-                    MoveInsteadOfCopy: RadImportMove.IsChecked == true);
+                importPlan = PlanCurrentImport(RadImportMove.IsChecked == true);
             }
             else if (RadPortInstall.IsChecked == true)
             {
@@ -115,8 +102,8 @@ public partial class MainWindow
 
         if (result.Success)
         {
-            TxtDoneTitle.Text = SetupLocalization.T("done.title");
-            TxtDoneDesc.Text = SetupLocalization.T("done.desc");
+            TxtDoneTitle.Text = SetupLocalization.T(result.PortProblem is null ? "done.title" : "done.title_no_port");
+            TxtDoneDesc.Text = result.PortProblem ?? SetupLocalization.T("done.desc");
             BtnLaunchLauncher.Visibility = !string.IsNullOrWhiteSpace(result.LauncherExePath) && File.Exists(result.LauncherExePath)
                 ? Visibility.Visible
                 : Visibility.Collapsed;

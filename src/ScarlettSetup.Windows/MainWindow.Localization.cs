@@ -65,6 +65,7 @@ public partial class MainWindow
         TxtPortInstallTitle.Text = SetupLocalization.T("ports.opt_install_title");
         TxtPortInstallDesc.Text = SetupLocalization.T("ports.opt_install_desc");
         TxtChoosePortLabel.Text = SetupLocalization.T("ports.choose_port");
+        UpdatePortAbout();
         TxtPortSkipTitle.Text = SetupLocalization.T("ports.opt_skip_title");
         TxtPortSkipDesc.Text = SetupLocalization.T("ports.opt_skip_desc");
         UpdateInspectionSummary();

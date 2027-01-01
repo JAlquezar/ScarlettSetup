@@ -18,8 +18,11 @@ public sealed class WindowsPlatformProbe : IPlatformProbe
     public string DefaultLauncherConfigDir =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ScarlettLauncher");
 
+    /// <summary>Where the launcher of this PC already keeps its ports, so that going through the wizard again does not lose them.</summary>
     public string DefaultPortsDir =>
-        Path.Combine(DefaultLauncherConfigDir, "ports");
+        TryReadLauncherConfig("RunnerDir") is { Length: > 0 } saved && Directory.Exists(saved)
+            ? saved
+            : Path.Combine(DefaultLauncherConfigDir, "ports");
 
     public string? UserRoamingAppDataDir =>
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
@@ -66,7 +69,7 @@ public sealed class WindowsPlatformProbe : IPlatformProbe
             catch { }
         }
 
-        string? saved = TryReadSavedGameDirFromLauncherConfig();
+        string? saved = TryReadLauncherConfig("GameDir");
         if (!string.IsNullOrWhiteSpace(saved))
             TryAdd(saved);
 
@@ -183,7 +186,7 @@ public sealed class WindowsPlatformProbe : IPlatformProbe
         }
     }
 
-    private string? TryReadSavedGameDirFromLauncherConfig()
+    private string? TryReadLauncherConfig(string name)
     {
         try
         {
@@ -191,7 +194,7 @@ public sealed class WindowsPlatformProbe : IPlatformProbe
             if (!File.Exists(cfg))
                 return null;
             using System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(cfg));
-            if (doc.RootElement.TryGetProperty("GameDir", out var el))
+            if (doc.RootElement.TryGetProperty(name, out var el))
                 return el.GetString();
         }
         catch { }

@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 2,
+  "runners": [
+    {
+      "id": "larpcity-nvidia",
+      "name": "LarpCity (NVIDIA)",
+      "gpuTag": "NVIDIA",
+      "subfolder": "Larp",
+      "exeRelativePath": "bin\\larp.exe",
+      "launchKind": "larp",
+      "preserveDirs": [
+        "data",
+        "mods",
+        "cache"
+      ],
+      "retired": true
+    },
+    {
+      "id": "larpcity-amd",
+      "name": "LarpCity (AMD Radeon)",
+      "gpuTag": "AMD",
+      "subfolder": "Larp-AMD",
+      "exeRelativePath": "bin\\larp.exe",
+      "launchKind": "larp",
+      "preserveDirs": [
+        "data",
+        "mods",
+        "cache"
+      ],
+      "retired": true
+    },
+    {
+      "id": "vodka-nvidia",
+      "name": "VODKA (NVIDIA RTX)",
+      "gpuTag": "NVIDIA",
+      "subfolder": "Vodka",
+      "exeRelativePath": "vodka.exe",
+      "launchKind": "larp",
+      "preserveDirs": [
+        "data",
+        "data-online",
+        "mods",
+        "cache",
+        "D3D12",
+        "dlss",
+        "fsr",
+        "streamline",
+        "mfg",
+        "xess",
+        "dlss-int8",
+        "ultrawide"
+      ],
+      "retired": true
+    },
+    {
+      "id": "sixmoon-nvidia",
+      "name": "SixMoon (NVIDIA)",
+      "gpuTag": "NVIDIA",
+      "subfolder": "SixMoon",
+      "launchKind": "larp",
+      "preserveDirs": [
+        "data",
+        "data-online",
+        "mods",
+        "cache",
+        "D3D12",
+        "dlss",
+        "fsr"
+      ],
+      "retired": true
+    },
+    {
+      "id": "larp-iceboerg",
+      "name": "Larp-AMD (iceboerg)",
+      "gpuTag": "AMD",
+      "subfolder": "Larp-Iceboerg",
+      "launchKind": "larp",
+      "preserveDirs": [
+        "data",
+        "data-online",
+        "mods",
+        "cache"
+      ],
+      "retired": true
+    },
+    {
+      "id": "scarlett-layer",
+      "name": "Scarlett Layer",
+      "gpuTag": "NVIDIA / AMD",
+      "subfolder": "ScarlettLayer",
+      "launchKind": "generic",
+      "preserveDirs": [
+        "data",
+        "mods",
+        "cache"
+      ],
+      "retired": true
+    },
+    {
+      "id": "xvalkyrie",
+      "name": "XValkyrie",
+      "gpuTag": "NVIDIA / AMD",
+      "subfolder": "XValkyrie",
+      "launchKind": "generic",
+      "preserveDirs": [
+        "data",
+        "mods",
+        "cache"
+      ],
+      "retired": true
+    }
+  ]
+}

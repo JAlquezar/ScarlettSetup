@@ -4,7 +4,7 @@ using ScarlettSetup.Core.Models;
 
 namespace ScarlettSetup.Core.Services;
 
-public static class ExistingPortScanner
+public static partial class ExistingPortScanner
 {
     private static readonly string[] RuntimeFolders =
         ["D3D12", "dlss", "dlss-int8", "fsr", "streamline", "mfg", "xess", "ultrawide"];
@@ -135,99 +135,6 @@ public static class ExistingPortScanner
             cacheFiles, cacheBytes, shaderCount, pipelineCount, hasSaves, modCount, verTag);
     }
 
-    private static PortImportResult ImportCore(
-        PortImportPlan plan,
-        string targetRoot,
-        string? gameDir,
-        IProgress<double>? progress,
-        IProgress<string>? log,
-        CancellationToken ct)
-    {
-        PortInspection src = plan.Source;
-        string fullTarget = Path.GetFullPath(targetRoot);
-        if (fullTarget.Equals(Path.GetFullPath(src.SourceFolder), StringComparison.OrdinalIgnoreCase)
-            || (!string.IsNullOrEmpty(src.CompanionBinDir) && fullTarget.Equals(Path.GetFullPath(src.CompanionBinDir), StringComparison.OrdinalIgnoreCase)))
-        {
-            throw new InvalidOperationException("Source and target port folders are identical.");
-        }
-
-        Directory.CreateDirectory(fullTarget);
-        string targetRuntimeDir = plan.TargetPort.ExeRelativePath.StartsWith("bin", StringComparison.OrdinalIgnoreCase)
-            ? Path.Combine(fullTarget, "bin")
-            : fullTarget;
-
-        var ops = new List<(string Src, string Dst, bool MoveFile)>();
-        var createdDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        if (plan.IncludeBinaries)
-            QueueBinaries(src.CompanionBinDir ?? src.SourceFolder, fullTarget, targetRuntimeDir, plan.MoveInsteadOfCopy, ops);
-        if (plan.IncludeRuntimes)
-            QueueRuntimes(src.CompanionBinDir ?? src.SourceFolder, targetRuntimeDir, plan.MoveInsteadOfCopy, ops);
-        if (plan.IncludeCache && !string.IsNullOrEmpty(src.CacheDir))
-            QueueTree(src.CacheDir, Path.Combine(fullTarget, "cache"), plan.MoveInsteadOfCopy, ops);
-        if (plan.IncludeSaves && !string.IsNullOrEmpty(src.DataDir))
-            QueueTree(src.DataDir, Path.Combine(fullTarget, "data"), plan.MoveInsteadOfCopy, ops);
-        if (plan.IncludeMods && !string.IsNullOrEmpty(src.ModsDir))
-            QueueTree(src.ModsDir, Path.Combine(fullTarget, "mods"), plan.MoveInsteadOfCopy, ops);
-
-        int total = ops.Count;
-        int done = 0;
-        long bytes = 0;
-        int lastTick = Environment.TickCount;
-
-        foreach ((string srcFile, string dstFile, bool move) in ops)
-        {
-            ct.ThrowIfCancellationRequested();
-            string? dstDir = Path.GetDirectoryName(dstFile);
-            if (!string.IsNullOrEmpty(dstDir) && createdDirs.Add(dstDir))
-                Directory.CreateDirectory(dstDir);
-
-            try
-            {
-                long len = new FileInfo(srcFile).Length;
-                if (move)
-                    File.Move(srcFile, dstFile, overwrite: true);
-                else
-                    File.Copy(srcFile, dstFile, overwrite: true);
-                bytes += len;
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                if (move)
-                {
-                    File.Copy(srcFile, dstFile, overwrite: true);
-                    try { File.Delete(srcFile); } catch { }
-                }
-            }
-
-            done++;
-            int now = Environment.TickCount;
-            if (total > 0 && (done == total || (done % 100 == 0 && (now - lastTick) >= 180)))
-            {
-                lastTick = now;
-                progress?.Report(Math.Clamp((double)done / total, 0.0, 1.0));
-            }
-        }
-
-        if (!string.IsNullOrWhiteSpace(gameDir) && Directory.Exists(gameDir))
-            File.WriteAllText(Path.Combine(fullTarget, "game-dir.txt"), gameDir);
-
-        string tag = string.IsNullOrWhiteSpace(src.DetectedVersionTag) ? "imported" : src.DetectedVersionTag;
-        var meta = new
-        {
-            Id = plan.TargetPort.Id,
-            Tag = tag,
-            AssetName = $"imported:{Path.GetFileName(src.SourceFolder)}",
-            InstalledAtUtc = DateTimeOffset.UtcNow,
-        };
-        File.WriteAllText(Path.Combine(fullTarget, "installed-runner.json"),
-            JsonSerializer.Serialize(meta, new JsonSerializerOptions { WriteIndented = true }));
-
-        progress?.Report(1.0);
-        log?.Report($"[import] {done:N0} files ({bytes / 1048576.0:F1} MB) -> {fullTarget}");
-        return new PortImportResult(done, bytes, fullTarget);
-    }
-
     private static void TryAddCandidate(List<DetectedPortSource> list, string label, string path, string targetId, string hint)
     {
         try
@@ -292,30 +199,25 @@ public static class ExistingPortScanner
         bool isSplitVodka,
         IReadOnlyList<PortCatalogEntry> catalog)
     {
-        string fallbackId = catalog.Count > 0 ? catalog[0].Id : "larpcity-nvidia";
+        // The program says which port it is. "launch.exe" is a name any port could use.
+        PortCatalogEntry? known = catalog.Where(p => !p.Retired).FirstOrDefault(p =>
+            (p.ExeRelativePath.Length > 0 && File.Exists(Path.Combine(binRoot, p.ExeRelativePath)))
+            || (p.LauncherRelativePath is { Length: > 0 } and not "launch.exe" && File.Exists(Path.Combine(binRoot, p.LauncherRelativePath))));
+        if (known is not null) return (known.Id, known.Name);
+
         bool looksAmd = sourceFolder.Contains("amd", StringComparison.OrdinalIgnoreCase)
             || binRoot.Contains("amd", StringComparison.OrdinalIgnoreCase);
 
         if (hasVodkaExe || isSplitVodka || sourceFolder.Contains("vodka", StringComparison.OrdinalIgnoreCase))
-        {
-            string id = catalog.Any(r => r.Id == "vodka-nvidia") ? "vodka-nvidia" : fallbackId;
-            return (id, isSplitVodka ? "VODKA (Roaming + Local)" : "VODKA");
-        }
+            return ("vodka-nvidia", isSplitVodka ? "VODKA (Roaming + Local)" : "VODKA");
         if (sourceFolder.Contains("sixmoon", StringComparison.OrdinalIgnoreCase))
-        {
-            string id = catalog.Any(r => r.Id == "sixmoon-nvidia") ? "sixmoon-nvidia" : fallbackId;
-            return (id, "SixMoon");
-        }
+            return ("sixmoon-nvidia", "SixMoon");
         if (looksAmd)
-        {
-            string id = sourceFolder.Contains("iceboerg", StringComparison.OrdinalIgnoreCase)
-                && catalog.Any(r => r.Id == "larp-iceboerg") ? "larp-iceboerg" : "larpcity-amd";
-            return (id, "LarpCity / AMD");
-        }
+            return (sourceFolder.Contains("iceboerg", StringComparison.OrdinalIgnoreCase) ? "larp-iceboerg" : "larpcity-amd", "LarpCity / AMD");
         if (hasLarpExe)
             return ("larpcity-nvidia", "LarpCity (bin\\larp.exe)");
 
-        return (fallbackId, "Port / Cache");
+        return ("", "Port / Cache");
     }
 
     private static string? DetectVersionTag(string primary, string secondary)
@@ -335,52 +237,4 @@ public static class ExistingPortScanner
 
     private static string? FindExistingSubdir(string root, params string[] candidates) =>
         candidates.Select(c => Path.Combine(root, c)).FirstOrDefault(Directory.Exists);
-
-    private static void QueueBinaries(string binRoot, string targetRoot, string targetRuntimeDir, bool move, List<(string, string, bool)> ops)
-    {
-        if (!Directory.Exists(binRoot)) return;
-        foreach (string file in Directory.EnumerateFiles(binRoot, "*", SearchOption.TopDirectoryOnly))
-        {
-            string name = Path.GetFileName(file);
-            if (IgnoredRootFiles.Contains(name, StringComparer.OrdinalIgnoreCase)) continue;
-            string destBase = name.Equals("SDL3.dll", StringComparison.OrdinalIgnoreCase) ? targetRuntimeDir : targetRoot;
-            ops.Add((file, Path.Combine(destBase, name), move));
-        }
-        foreach (string sub in TopBinaryExtras)
-        {
-            string subPath = Path.Combine(binRoot, sub);
-            if (Directory.Exists(subPath))
-                QueueTree(subPath, Path.Combine(targetRoot, sub), move, ops, skipSubdirs: sub == "bin" ? RuntimeFolders : null);
-        }
-    }
-
-    private static void QueueRuntimes(string binRoot, string targetRuntimeDir, bool move, List<(string, string, bool)> ops)
-    {
-        if (!Directory.Exists(binRoot)) return;
-        string sdl = Path.Combine(binRoot, "SDL3.dll");
-        if (File.Exists(sdl))
-            ops.Add((sdl, Path.Combine(targetRuntimeDir, "SDL3.dll"), move));
-
-        string searchBase = Directory.Exists(Path.Combine(binRoot, "bin")) ? Path.Combine(binRoot, "bin") : binRoot;
-        foreach (string folder in RuntimeFolders)
-        {
-            string dir = Path.Combine(searchBase, folder);
-            if (Directory.Exists(dir))
-                QueueTree(dir, Path.Combine(targetRuntimeDir, folder), move, ops);
-        }
-    }
-
-    private static void QueueTree(string srcDir, string dstDir, bool move, List<(string, string, bool)> ops, string[]? skipSubdirs = null)
-    {
-        if (!Directory.Exists(srcDir)) return;
-        foreach (string file in Directory.EnumerateFiles(srcDir, "*", SearchOption.AllDirectories))
-        {
-            string rel = Path.GetRelativePath(srcDir, file);
-            if (IgnoredSubdirs.Any(s => rel.StartsWith(s + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)))
-                continue;
-            if (skipSubdirs is not null && skipSubdirs.Any(s => rel.StartsWith(s + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)))
-                continue;
-            ops.Add((file, Path.Combine(dstDir, rel), move));
-        }
-    }
 }

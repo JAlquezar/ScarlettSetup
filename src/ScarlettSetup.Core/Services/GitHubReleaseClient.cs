@@ -17,7 +17,9 @@ public sealed record ReleaseAssetInfo(
 public sealed record ReleasePackageInfo(
     string Tag,
     string HtmlUrl,
-    IReadOnlyList<ReleaseAssetInfo> Assets);
+    IReadOnlyList<ReleaseAssetInfo> Assets,
+    bool Prerelease = false,
+    DateTimeOffset Published = default);
 
 public sealed class GitHubReleaseClient
 {

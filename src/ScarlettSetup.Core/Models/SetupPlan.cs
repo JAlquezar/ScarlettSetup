@@ -43,4 +43,5 @@ public sealed record SetupResult(
     string? ServerExePath,
     string? InstalledPortDir,
     IReadOnlyList<string> Warnings,
-    string? ErrorMessage = null);
+    string? ErrorMessage = null,
+    string? PortProblem = null);

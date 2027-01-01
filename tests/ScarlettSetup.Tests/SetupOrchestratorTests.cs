@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using ScarlettSetup.Core.Models;
 using ScarlettSetup.Core.Services;
+using ScarlettSetup.Core.Services.Ports;
 using Xunit;
 
 namespace ScarlettSetup.Tests;
@@ -154,6 +155,58 @@ public sealed class SetupOrchestratorTests
         finally
         {
             try { Directory.Delete(tempRoot, recursive: true); } catch { }
+        }
+    }
+
+    /// <summary>
+    /// Who had the old VODKA without its program gets its successor with the saves in place, and a port that cannot be
+    /// had does not take the rest of the installation with it.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ExecuteAsync_InstallsTheSuccessorOfVodka_OrSaysThatItCouldNot(bool online)
+    {
+        string tempRoot = Path.Combine(Path.GetTempPath(), $"scarlett-setup-heir-{Guid.NewGuid():N}");
+        try
+        {
+            var probe = new FakePlatformProbe(tempRoot);
+            string old = Path.Combine(tempRoot, "old-vodka"), save = Path.Combine("data", "7952987A", "saves", "SGTA60000");
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(old, save))!);
+            File.WriteAllText(Path.Combine(old, save), "my save");
+            IReadOnlyList<PortCatalogEntry> catalog = PortCatalogService.LoadBuiltInCatalog();
+            PortInspection found = await ExistingPortScanner.InspectFolderAsync(old, catalog);
+
+            byte[] launcher = BuildZip("ScarlettLauncher.exe", "launcher-exe"), port = FakeSites.Zip(("vodka-continued.exe", "MZ"));
+            string sha = Convert.ToHexString(SHA256.HashData(launcher)).ToLowerInvariant();
+            var sites = new FakeSites();
+            if (online)
+                sites.Text("https://git.gtahub.st/api/v1/repos/ClemEsBot1/vodka-continued/releases?limit=30",
+                    FakeSites.Releases("vodka-continued-1.1.5", "vodka-continued-win64.zip", "https://git.gtahub.st/vc.zip", port)).Bytes("https://git.gtahub.st/vc.zip", port);
+            var orchestrator = new SetupOrchestrator(probe,
+                new GitHubReleaseClient(new HttpClient(new FakeReleaseHandler(launcher, sha, [], ""))), new PortInstaller(sites.Client(), TimeSpan.Zero));
+
+            SetupResult result = await orchestrator.ExecuteAsync(new SetupPlan
+            {
+                InstallRootDir = probe.DefaultInstallRoot, LauncherConfigDir = probe.DefaultLauncherConfigDir, PortsDir = probe.DefaultPortsDir,
+                PortMode = PortActionMode.ImportExisting,
+                ImportPlan = ExistingPortScanner.PlanImport(found, catalog, catalog.First(p => p.Id == "suspect"), move: false),
+            }, probe.DetectHardware());
+
+            string folder = Path.Combine(probe.DefaultPortsDir, "VodkaContinued");
+            Assert.True(result.Success, result.ErrorMessage);
+            Assert.True(File.Exists(result.LauncherExePath));
+            Assert.Equal("my save", File.ReadAllText(Path.Combine(folder, save)));
+            Assert.Equal(online, result.PortProblem is null);
+            Assert.Equal(online, File.Exists(Path.Combine(folder, "vodka-continued.exe")));
+            Assert.Equal(online, File.Exists(Path.Combine(folder, "installed-runner.json")));
+            using JsonDocument config = JsonDocument.Parse(File.ReadAllText(Path.Combine(probe.DefaultLauncherConfigDir, "config.json")));
+            Assert.Equal("vodka-continued", config.RootElement.GetProperty("ActiveRunnerId").GetString());
+            if (!online) Assert.Contains("VODKA Continued", result.PortProblem);
+        }
+        finally
+        {
+            Directory.Delete(tempRoot, recursive: true);
         }
     }
 

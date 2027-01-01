@@ -194,7 +194,8 @@
                 <TextBlock x:Name="TxtPortInstallDesc" Style="{StaticResource Small}" Margin="0,2,0,0"/>
                 <StackPanel x:Name="PanelInstallPortPicker" Margin="0,10,0,0">
                   <TextBlock x:Name="TxtChoosePortLabel" Style="{StaticResource Small}" Margin="0,0,0,4"/>
-                  <ComboBox x:Name="CmbAvailablePorts"/>
+                  <ComboBox x:Name="CmbAvailablePorts" SelectionChanged="OnAvailablePortChanged"/>
+                  <TextBlock x:Name="TxtPortAbout" Style="{StaticResource Small}" Margin="0,6,0,0"/>
                 </StackPanel>
               </StackPanel>
             </RadioButton>

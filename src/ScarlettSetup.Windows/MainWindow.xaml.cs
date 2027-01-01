@@ -66,6 +66,8 @@ public partial class MainWindow : Window
                 _catalog = remote;
                 _recommendation = HardwareRecommendationEngine.RecommendPort(_hardware, _catalog);
                 PopulatePortCombos();
+                if (_currentInspection is not null)
+                    await InspectSelectedImportAsync(_currentInspection.SourceFolder);
                 ApplyLocalization();
             }
         }
@@ -93,7 +95,7 @@ public partial class MainWindow : Window
         try
         {
             CmbAvailablePorts.Items.Clear();
-            IReadOnlyList<PortCatalogEntry> ordered = _recommendation?.RankedPorts ?? _catalog;
+            IReadOnlyList<PortCatalogEntry> ordered = _recommendation?.RankedPorts ?? PortCatalogService.Installable(_catalog);
             foreach (PortCatalogEntry entry in ordered)
             {
                 string label = _recommendation?.RecommendedPort.Id == entry.Id
@@ -108,7 +110,26 @@ public partial class MainWindow : Window
         {
             _suppressUiEvents = false;
         }
+        UpdatePortAbout();
     }
+
+    private void OnAvailablePortChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_suppressUiEvents) UpdatePortAbout();
+    }
+
+    private void UpdatePortAbout()
+    {
+        PortCatalogEntry? port = (CmbAvailablePorts.SelectedItem as ComboBoxItem)?.Tag as PortCatalogEntry;
+        string key = $"portdesc.{port?.Id}";
+        string about = SetupLocalization.T(key);
+        TxtPortAbout.Text = port is null ? "" : about == key ? port.Description : about;
+    }
+
+    /// <summary>Shown before installing and used when installing: what the player reads is what happens.</summary>
+    private PortImportPlan? PlanCurrentImport(bool move) => _currentInspection is null || _recommendation is null
+        ? null
+        : ExistingPortScanner.PlanImport(_currentInspection, _catalog, _recommendation.RecommendedPort, move);
 
     private void RefreshDetectedPortsList()
     {
@@ -241,6 +262,10 @@ public partial class MainWindow : Window
             cacheStr,
             saves,
             _currentInspection.ModCount);
+
+        if (PlanCurrentImport(move: false) is { IncludeBinaries: false } plan)
+            TxtImportInspectionSummary.Text += Environment.NewLine + SetupLocalization.F(
+                plan.IncludeCache ? "ports.import_new_engine_cache_fmt" : "ports.import_new_engine_fmt", plan.TargetPort.Name);
     }
 
     private void UpdateGameDetectHint()

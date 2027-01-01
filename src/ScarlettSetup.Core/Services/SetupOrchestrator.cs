@@ -1,18 +1,21 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ScarlettSetup.Core.Models;
+using ScarlettSetup.Core.Services.Ports;
 
 namespace ScarlettSetup.Core.Services;
 
-public sealed class SetupOrchestrator
+public sealed partial class SetupOrchestrator
 {
     private readonly IPlatformProbe _probe;
     private readonly GitHubReleaseClient _releases;
+    private readonly PortInstaller _ports;
 
-    public SetupOrchestrator(IPlatformProbe probe, GitHubReleaseClient? releases = null)
+    public SetupOrchestrator(IPlatformProbe probe, GitHubReleaseClient? releases = null, PortInstaller? ports = null)
     {
         _probe = probe;
         _releases = releases ?? new GitHubReleaseClient();
+        _ports = ports ?? new PortInstaller();
     }
 
     public async Task<SetupResult> ExecuteAsync(
@@ -25,6 +28,7 @@ public sealed class SetupOrchestrator
         string? launcherExe = null;
         string? serverExe = null;
         string? installedPortDir = null;
+        string? portProblem = null;
 
         try
         {
@@ -83,58 +87,7 @@ public sealed class SetupOrchestrator
             if (plan.InstallLauncher && plan.PortMode != PortActionMode.SkipForLater)
             {
                 progress?.Report(new SetupStepProgress("port", 0.0, SetupLocalization.T("prog.step_port")));
-                if (plan.PortMode == PortActionMode.ImportExisting && plan.ImportPlan is not null)
-                {
-                    PortCatalogEntry target = plan.ImportPlan.TargetPort;
-                    installedPortDir = Path.Combine(portsDir, string.IsNullOrWhiteSpace(target.Subfolder) ? "Larp" : target.Subfolder);
-                    var subProg = new Progress<double>(f =>
-                        progress?.Report(new SetupStepProgress("port", f, $"{SetupLocalization.T("prog.step_port")} ({target.Name})")));
-                    await ExistingPortScanner.ImportAsync(plan.ImportPlan, installedPortDir, plan.GameDir, subProg, log, ct);
-                    plan.SelectedPort = target;
-                }
-                else if (plan.PortMode == PortActionMode.InstallRecommended && plan.SelectedPort is not null)
-                {
-                    PortCatalogEntry port = plan.SelectedPort;
-                    installedPortDir = Path.Combine(portsDir, string.IsNullOrWhiteSpace(port.Subfolder) ? "Larp" : port.Subfolder);
-                    ReleasePackageInfo? rel = await _releases.GetReleaseAsync(
-                        port.RepoOwner, port.RepoName, port.TagFilter, port.IncludePrereleases, ct: ct);
-
-                    if (rel is not null)
-                    {
-                        ReleaseAssetInfo? asset = GitHubReleaseClient.SelectBestZipAsset(
-                            rel.Assets, port.FullAssetPattern, port.UpdateAssetPattern);
-
-                        if (asset is not null)
-                        {
-                            string? sha = await _releases.ResolveExpectedSha256Async(rel, asset, ct);
-                            log?.Report($"[setup] Downloading port {port.Name} {rel.Tag} ({asset.Name})...");
-                            var subProg = new Progress<double>(f =>
-                                progress?.Report(new SetupStepProgress("port", f, $"{SetupLocalization.T("prog.step_port")} ({port.Name} {rel.Tag})")));
-                            await _releases.DownloadAndExtractZipAsync(asset, installedPortDir, sha, requireSha256: false, subProg, ct);
-
-                            if (!string.IsNullOrWhiteSpace(plan.GameDir) && Directory.Exists(plan.GameDir))
-                                File.WriteAllText(Path.Combine(installedPortDir, "game-dir.txt"), plan.GameDir);
-
-                            var meta = new
-                            {
-                                Id = port.Id,
-                                Tag = rel.Tag,
-                                AssetName = asset.Name,
-                                InstalledAtUtc = DateTimeOffset.UtcNow,
-                            };
-                            File.WriteAllText(Path.Combine(installedPortDir, "installed-runner.json"),
-                                JsonSerializer.Serialize(meta, new JsonSerializerOptions { WriteIndented = true }));
-                        }
-                        else
-                        {
-                            log?.Report($"[setup] warning: no .zip asset found for {port.Name}; user can install inside Launcher.");
-                        }
-                    }
-                    else
-                    {
-                        log?.Report($"[setup] warning: could not fetch release for {port.Name}; Launcher will fetch it on demand.");
-                    }
-                }
+                (installedPortDir, portProblem) = await SetUpPortAsync(plan, hardware, portsDir, progress, log, ct);
             }
 
             progress?.Report(new SetupStepProgress("config", 0.3, SetupLocalization.T("prog.step_config")));
@@ -150,7 +103,7 @@ public sealed class SetupOrchestrator
             progress?.Report(new SetupStepProgress("config", 1.0, SetupLocalization.T("prog.step_config")));
             IReadOnlyList<string> warnings = _probe.CheckSystemReadinessWarnings(plan, hardware);
 
-            return new SetupResult(true, launcherExe, serverExe, installedPortDir, warnings);
+            return new SetupResult(true, launcherExe, serverExe, installedPortDir, warnings, PortProblem: portProblem);
         }
         catch (OperationCanceledException)
         {
