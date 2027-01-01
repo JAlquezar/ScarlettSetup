@@ -28,22 +28,22 @@ public static partial class ExistingPortScanner
 
         if (!string.IsNullOrWhiteSpace(roaming))
         {
-            TryAddCandidate(list, "VODKA Launcher (Roaming)", Path.Combine(roaming, "app.skuza.vodka"), "vodka-nvidia", "Caché de shaders/pipelines y partidas");
+            TryAddCandidate(list, "VODKA Launcher (Roaming)", Path.Combine(roaming, "app.skuza.vodka"), "vodka-nvidia");
         }
 
         if (!string.IsNullOrWhiteSpace(local))
         {
-            TryAddCandidate(list, "VODKA binarios (Local)", Path.Combine(local, "VODKA"), "vodka-nvidia", "Ejecutable y runtimes DLSS/Streamline");
-            TryAddCandidate(list, "CNF-Larp (Local)", Path.Combine(local, "CNF-Larp"), "larpcity-nvidia", "Instalación externa Larp");
-            TryAddCandidate(list, "CNF-Larp-AMD (Local)", Path.Combine(local, "CNF-Larp-AMD"), "larpcity-amd", "Instalación externa Larp AMD");
-            TryAddCandidate(list, "CNF-Larp-Community", Path.Combine(local, "CNF-Larp-Community"), "larpcity-nvidia", "Instalación comunitaria Larp");
-            TryAddCandidate(list, "Victory (Local)", Path.Combine(local, "victory"), "larpcity-nvidia", "Instalación externa Victory");
-            TryAddCandidate(list, "AmericasLauncher", Path.Combine(local, "AmericasLauncher"), "larpcity-nvidia", "Datos de AmericasLauncher");
+            TryAddCandidate(list, "VODKA (Local)", Path.Combine(local, "VODKA"), "vodka-nvidia");
+            TryAddCandidate(list, "CNF-Larp (Local)", Path.Combine(local, "CNF-Larp"), "larpcity-nvidia");
+            TryAddCandidate(list, "CNF-Larp-AMD (Local)", Path.Combine(local, "CNF-Larp-AMD"), "larpcity-amd");
+            TryAddCandidate(list, "CNF-Larp-Community", Path.Combine(local, "CNF-Larp-Community"), "larpcity-nvidia");
+            TryAddCandidate(list, "Victory (Local)", Path.Combine(local, "victory"), "larpcity-nvidia");
+            TryAddCandidate(list, "AmericasLauncher", Path.Combine(local, "AmericasLauncher"), "larpcity-nvidia");
         }
 
         if (!string.IsNullOrWhiteSpace(gameDir))
         {
-            TryAddCandidate(list, "LarpCity legado (_port\\larpcity\\Larp)", Path.Combine(gameDir, "_port", "larpcity", "Larp"), "larpcity-nvidia", "Runner, caché de pipelines y partidas");
+            TryAddCandidate(list, "LarpCity (_port\\larpcity\\Larp)", Path.Combine(gameDir, "_port", "larpcity", "Larp"), "larpcity-nvidia");
         }
 
         return list;
@@ -135,12 +135,12 @@ public static partial class ExistingPortScanner
             cacheFiles, cacheBytes, shaderCount, pipelineCount, hasSaves, modCount, verTag);
     }
 
-    private static void TryAddCandidate(List<DetectedPortSource> list, string label, string path, string targetId, string hint)
+    private static void TryAddCandidate(List<DetectedPortSource> list, string label, string path, string targetId)
     {
         try
         {
             if (Directory.Exists(path) && Directory.EnumerateFileSystemEntries(path).Any())
-                list.Add(new DetectedPortSource(label, path, targetId, hint));
+                list.Add(new DetectedPortSource(label, path, targetId));
         }
         catch { }
     }

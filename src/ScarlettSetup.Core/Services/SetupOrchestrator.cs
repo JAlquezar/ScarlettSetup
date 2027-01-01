@@ -52,9 +52,9 @@ public sealed partial class SetupOrchestrator
             {
                 progress?.Report(new SetupStepProgress("launcher", 0.0, SetupLocalization.T("prog.step_launcher")));
                 ReleasePackageInfo? rel = await _releases.GetReleaseAsync("JAlquezar", "ScarlettLauncher", ct: ct)
-                    ?? throw new InvalidOperationException("No se encontró ninguna release publicada de ScarlettLauncher.");
+                    ?? throw new InvalidOperationException(SetupLocalization.F("err.no_release_fmt", "Scarlett Launcher"));
                 ReleaseAssetInfo asset = GitHubReleaseClient.SelectBestZipAsset(rel.Assets, "win-x64", "ScarlettLauncher")
-                    ?? throw new InvalidOperationException($"La release {rel.Tag} de ScarlettLauncher no contiene paquete .zip.");
+                    ?? throw new InvalidOperationException(SetupLocalization.F("err.no_package_fmt", "Scarlett Launcher", rel.Tag));
                 string? sha = await _releases.ResolveExpectedSha256Async(rel, asset, ct);
 
                 log?.Report($"[setup] Downloading ScarlettLauncher {rel.Tag} ({asset.Name})...");
@@ -70,9 +70,9 @@ public sealed partial class SetupOrchestrator
             {
                 progress?.Report(new SetupStepProgress("server", 0.0, SetupLocalization.T("prog.step_server")));
                 ReleasePackageInfo? rel = await _releases.GetReleaseAsync("JAlquezar", "ScarlettServer", ct: ct)
-                    ?? throw new InvalidOperationException("No se encontró ninguna release publicada de ScarlettServer.");
+                    ?? throw new InvalidOperationException(SetupLocalization.F("err.no_release_fmt", "Scarlett Server"));
                 ReleaseAssetInfo asset = GitHubReleaseClient.SelectBestZipAsset(rel.Assets, "win-x64", "ScarlettServer")
-                    ?? throw new InvalidOperationException($"La release {rel.Tag} de ScarlettServer no contiene paquete .zip.");
+                    ?? throw new InvalidOperationException(SetupLocalization.F("err.no_package_fmt", "Scarlett Server", rel.Tag));
                 string? sha = await _releases.ResolveExpectedSha256Async(rel, asset, ct);
 
                 log?.Report($"[setup] Downloading ScarlettServer {rel.Tag} ({asset.Name})...");
@@ -107,7 +107,7 @@ public sealed partial class SetupOrchestrator
         }
         catch (OperationCanceledException)
         {
-            return new SetupResult(false, launcherExe, serverExe, installedPortDir, Array.Empty<string>(), "Setup cancelled.");
+            return new SetupResult(false, launcherExe, serverExe, installedPortDir, Array.Empty<string>(), SetupLocalization.T("err.cancelled"));
         }
         catch (Exception ex)
         {

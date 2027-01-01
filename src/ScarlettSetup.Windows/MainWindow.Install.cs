@@ -88,7 +88,7 @@ public partial class MainWindow
             SelectedPort = chosenPort,
             ImportPlan = importPlan,
             Preset = _recommendation?.Preset ?? new VramPresetRecommendation("series-x", "default", 60, "max", "nvidia"),
-            ServerName = string.IsNullOrWhiteSpace(TxtServerName.Text) ? "Mi Servidor Scarlett" : TxtServerName.Text.Trim(),
+            ServerName = string.IsNullOrWhiteSpace(TxtServerName.Text) ? SetupLocalization.T("srv.default_name") : TxtServerName.Text.Trim(),
             ServerVisibility = (CmbServerVisibility.SelectedItem as ComboBoxItem)?.Tag as string ?? "private",
             ServerMaxPlayers = maxPlayers > 0 ? maxPlayers : 32,
             ServerInfoPort = httpPort >= 1024 ? httpPort : 27020,

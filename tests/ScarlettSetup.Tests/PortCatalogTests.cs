@@ -8,6 +8,7 @@ using Xunit;
 
 namespace ScarlettSetup.Tests;
 
+[Collection("Language")]
 public sealed class PortCatalogTests
 {
     private static readonly string[] OldPorts =
@@ -28,13 +29,28 @@ public sealed class PortCatalogTests
             Assert.All(port.Mirrors.Prepend(port.Source), s => Assert.NotNull(RepoSource.Parse(s)));
             _ = new Regex(port.AssetRegex);
             Assert.All(port.Runtimes, id => Assert.True(PortRuntimes.IsKnown(id), id));
-            foreach (string language in new[] { "es", "en" })
+            foreach (string language in SetupLocalization.Languages.Select(l => l.Code))
                 Assert.True(Strings(language).ContainsKey($"portdesc.{port.Id}"), $"{language} {port.Id}");
         }
     }
 
     [Fact]
-    public void Languages_HaveTheSameKeys() => Assert.Equal(Strings("es").Keys.Order(), Strings("en").Keys.Order());
+    public void Languages_HaveTheSameKeys_AndTheSameGaps()
+    {
+        Dictionary<string, string> english = Strings("en");
+        foreach ((string code, _) in SetupLocalization.Languages)
+        {
+            Dictionary<string, string> strings = Strings(code);
+            Assert.Equal(english.Keys.Order(), strings.Keys.Order());
+            foreach ((string key, string text) in english)
+            {
+                Assert.False(string.IsNullOrWhiteSpace(strings[key]), $"{code} {key}");
+                Assert.True(Gaps(text).SequenceEqual(Gaps(strings[key])), $"{code} {key}");
+            }
+        }
+    }
+
+    private static IEnumerable<string> Gaps(string text) => Regex.Matches(text, @"\{[^}]*\}").Select(m => m.Value).Order();
 
     private static Dictionary<string, string> Strings(string language)
     {
@@ -53,8 +69,16 @@ public sealed class PortCatalogTests
         HardwarePortRecommendation advice = HardwareRecommendationEngine.RecommendPort(hardware, PortCatalogService.LoadBuiltInCatalog());
 
         Assert.Equal(first, advice.RecommendedPort.Id);
-        Assert.Contains(advice.RecommendedPort.Name, advice.ReasonEs);
-        Assert.Contains(advice.RecommendedPort.Name, advice.ReasonEn);
+        string before = SetupLocalization.CurrentCode;
+        var reasons = new HashSet<string>();
+        foreach ((string code, _) in SetupLocalization.Languages)
+        {
+            SetupLocalization.SetLanguage(code);
+            Assert.Contains(advice.RecommendedPort.Name, advice.Reason);
+            reasons.Add(advice.Reason);
+        }
+        SetupLocalization.SetLanguage(before);
+        Assert.Equal(SetupLocalization.Languages.Count, reasons.Count);
         Assert.DoesNotContain(advice.RankedPorts, p => p.Id == absent);
         Assert.All(advice.RankedPorts, p => Assert.True(p.CanInstall && p.RunsOn(vendor)));
     }

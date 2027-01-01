@@ -3,8 +3,7 @@ namespace ScarlettSetup.Core.Models;
 public sealed record DetectedPortSource(
     string Label,
     string FolderPath,
-    string SuggestedTargetPortId,
-    string Hint);
+    string SuggestedTargetPortId);
 
 public sealed record PortInspection(
     string SourceFolder,

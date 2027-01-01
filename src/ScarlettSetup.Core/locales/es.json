@@ -93,6 +93,7 @@
     "srv.title": "Configuración rápida de tu Servidor",
     "srv.desc": "Dale un nombre y elige si será privado para amigos o visible en la lista pública. Todo esto se puede cambiar después.",
     "srv.name": "Nombre del servidor",
+    "srv.default_name": "Mi Servidor Scarlett",
     "srv.visibility": "Visibilidad",
     "srv.vis_private": "Privado (solo por IP o código de sala)",
     "srv.vis_public": "Público (visible en Master Directory)",
@@ -116,6 +117,18 @@
     "done.warnings_hdr": "RECOMENDACIONES PARA TU PC",
     "done.error_title": "No se pudo completar la instalación",
     "done.retry": "Reintentar",
+    "reco.card_fmt": "Tu tarjeta es {0}, con {1} GB de VRAM. Te recomendamos {2}, compatible con las tarjetas de esa marca ({3}).",
+    "reco.unknown_fmt": "No hemos reconocido tu tarjeta gráfica. Te proponemos {0}, que admite NVIDIA, AMD e Intel ({1}).",
+    "warn.vcredist": "Falta Microsoft Visual C++ 2015–2022 Redistributable (x64). Puedes instalarlo con 1 clic desde Ajustes → Revisión de PC en Scarlett Launcher.",
+    "warn.ram_fmt": "Tu equipo tiene {0} GB de RAM (se recomiendan 16+ GB y archivo de paginación administrado por Windows para compilar shaders sin errores).",
+    "warn.space_fmt": "Queda poco espacio libre en {0} ({1:F1} GB). Se recomiendan al menos 15 GB libres para cachés de shaders.",
+    "err.no_release_fmt": "No hay ninguna versión publicada de {0}. Prueba dentro de un rato.",
+    "err.no_package_fmt": "La versión {1} de {0} no trae un paquete que se pueda instalar. Prueba dentro de un rato.",
+    "err.cancelled": "Has cancelado la instalación.",
+    "err.no_checksum_fmt": "{0} no tiene un SHA-256 con el que comprobarlo, así que no se ha instalado.",
+    "err.size_fmt": "{0} ha llegado incompleto. Vuelve a intentarlo.",
+    "err.checksum_fmt": "{0} no es el archivo que se publicó, así que no se ha instalado. Vuelve a intentarlo.",
+
     "common.yes": "Sí",
     "common.no": "No"
   }

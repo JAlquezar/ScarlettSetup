@@ -6,6 +6,7 @@ Designed for non-technical users: download a single portable executable (`Scarle
 
 ## Features
 
+- **English, Spanish and Brazilian Portuguese**: it starts in the language of Windows, and the launcher and the server that it installs use the same one.
 - **Single portable executable** (`win-x64` self-contained — no pre-installed .NET runtime or Administrator permissions required by default).
 - **Modular installation**: install **Scarlett Launcher only**, **Scarlett Server only**, or **both**.
 - **The ports people use today**: offers the same reviewed list as Scarlett Launcher (`catalog/ports.json` of the launcher, read live, with a copy inside) and downloads each port from wherever its author publishes it: GitHub, Forgejo, GitLab or Radicle. Interrupted downloads go on from where they were, SHA-256 is checked when the author publishes it, and the libraries a port needs are added.
@@ -29,11 +30,13 @@ dotnet test tests/ScarlettSetup.Tests/ScarlettSetup.Tests.csproj -c Release
 dotnet publish src/ScarlettSetup.Windows/ScarlettSetup.Windows.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o dist/win-x64
 ```
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) before you send a change, and [SECURITY.md](SECURITY.md) to report a security problem.
+
 ## Releasing on GitHub
 
 ```powershell
-git tag v1.1.0
-git push origin v1.1.0
+git tag v1.2.0
+git push origin v1.2.0
 ```
 
 The first line of `RELEASE_NOTES.md` must end with the tag for those notes to be used.

@@ -93,6 +93,7 @@
     "srv.title": "Quick Server Setup",
     "srv.desc": "Give your server a name and choose whether it is private for friends or listed publicly. Everything can be adjusted later.",
     "srv.name": "Server name",
+    "srv.default_name": "My Scarlett Server",
     "srv.visibility": "Visibility",
     "srv.vis_private": "Private (IP or Room Code only)",
     "srv.vis_public": "Public (listed on Master Directory)",
@@ -116,6 +117,18 @@
     "done.warnings_hdr": "PC RECOMMENDATIONS",
     "done.error_title": "Installation could not finish",
     "done.retry": "Retry",
+    "reco.card_fmt": "Your card is {0}, with {1} GB of VRAM. We recommend {2}, which supports cards of that make ({3}).",
+    "reco.unknown_fmt": "We could not recognize your graphics card. We suggest {0}, which supports NVIDIA, AMD and Intel ({1}).",
+    "warn.vcredist": "Microsoft Visual C++ 2015–2022 Redistributable (x64) is missing. You can install it with 1 click inside Scarlett Launcher → Settings → PC Check.",
+    "warn.ram_fmt": "Your PC has {0} GB RAM (16+ GB and a Windows-managed pagefile are recommended to compile shaders smoothly).",
+    "warn.space_fmt": "Low free disk space on {0} ({1:F1} GB). At least 15 GB free is recommended for shader caches.",
+    "err.no_release_fmt": "There is no published version of {0}. Try again in a while.",
+    "err.no_package_fmt": "Version {1} of {0} has no package to install. Try again in a while.",
+    "err.cancelled": "The installation was cancelled.",
+    "err.no_checksum_fmt": "{0} has no SHA-256 to check it with, so it was not installed.",
+    "err.size_fmt": "{0} arrived incomplete. Try again.",
+    "err.checksum_fmt": "{0} is not the file that was published, so it was not installed. Try again.",
+
     "common.yes": "Yes",
     "common.no": "No"
   }

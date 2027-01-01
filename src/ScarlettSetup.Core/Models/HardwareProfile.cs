@@ -1,3 +1,5 @@
+using ScarlettSetup.Core.Services;
+
 namespace ScarlettSetup.Core.Models;
 
 public enum GpuVendor
@@ -38,5 +40,17 @@ public sealed record HardwarePortRecommendation(
     PortCatalogEntry RecommendedPort,
     IReadOnlyList<PortCatalogEntry> RankedPorts,
     VramPresetRecommendation Preset,
-    string ReasonEs,
-    string ReasonEn);
+    HardwareProfile Card)
+{
+    /// <summary>Why this port, in the language that the wizard has now.</summary>
+    public string Reason
+    {
+        get
+        {
+            string settings = $"{Preset.ConsoleMode.ToUpperInvariant()} · {Preset.FrameRate} FPS";
+            return Card.GpuVendor == GpuVendor.Unknown
+                ? SetupLocalization.F("reco.unknown_fmt", RecommendedPort.Name, settings)
+                : SetupLocalization.F("reco.card_fmt", Card.GpuName, Card.VramGb, RecommendedPort.Name, settings);
+        }
+    }
+}

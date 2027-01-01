@@ -1,0 +1,41 @@
+name: Something does not work
+description: Tell us about an error of the installer
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. The technical log has the name of your Windows user in its folders. Remove it if you do not want it here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: dropdown
+    id: step
+    attributes:
+      label: On which step?
+      options:
+        - Before installing
+        - Downloading the launcher or the server
+        - Installing a port
+        - Importing a port that I had
+        - After installing
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Setup
+      description: It is in the name of the file that you downloaded.
+    validations:
+      required: true
+  - type: input
+    id: pc
+    attributes:
+      label: Graphics card and version of Windows
+  - type: textarea
+    id: logs
+    attributes:
+      label: Technical log
+      description: Open "Show technical log" on the installing page and paste the last lines.

@@ -6,22 +6,25 @@ namespace ScarlettSetup.Core.Services;
 
 public static class SetupLocalization
 {
-    private static readonly Dictionary<string, string> EsStrings = LoadEmbedded("es");
-    private static readonly Dictionary<string, string> EnStrings = LoadEmbedded("en");
+    private const string Fallback = "en";
 
-    public static string CurrentCode { get; private set; } = DetectInitialCode();
+    /// <summary>Every language of the wizard, each one with the name that its own speakers use.</summary>
+    public static IReadOnlyList<(string Code, string Name)> Languages { get; } = [("en", "English"), ("es", "Español"), ("pt", "Português")];
 
-    public static void SetLanguage(string code)
-    {
-        CurrentCode = string.Equals(code, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "es";
-    }
+    private static readonly Dictionary<string, Dictionary<string, string>> Strings =
+        Languages.ToDictionary(language => language.Code, language => LoadEmbedded(language.Code), StringComparer.OrdinalIgnoreCase);
+
+    public static string CurrentCode { get; private set; } = Known(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
+
+    public static void SetLanguage(string code) => CurrentCode = Known(code);
+
+    private static string Known(string code) => Strings.ContainsKey(code) ? code.ToLowerInvariant() : Fallback;
 
     public static string T(string key)
     {
-        Dictionary<string, string> active = CurrentCode == "en" ? EnStrings : EsStrings;
-        if (active.TryGetValue(key, out string? val) && !string.IsNullOrEmpty(val))
+        if (Strings[CurrentCode].TryGetValue(key, out string? val) && !string.IsNullOrEmpty(val))
             return val;
-        if (EnStrings.TryGetValue(key, out string? fb) && !string.IsNullOrEmpty(fb))
+        if (Strings[Fallback].TryGetValue(key, out string? fb) && !string.IsNullOrEmpty(fb))
             return fb;
         return key;
     }
@@ -31,12 +34,6 @@ public static class SetupLocalization
         string fmt = T(key);
         try { return string.Format(CultureInfo.CurrentCulture, fmt, args); }
         catch { return fmt; }
-    }
-
-    private static string DetectInitialCode()
-    {
-        string iso = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
-        return string.Equals(iso, "es", StringComparison.OrdinalIgnoreCase) ? "es" : "en";
     }
 
     private static Dictionary<string, string> LoadEmbedded(string code)

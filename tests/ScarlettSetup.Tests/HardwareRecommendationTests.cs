@@ -37,12 +37,18 @@ public sealed class HardwareRecommendationTests
     }
 
     [Fact]
-    public void Localization_LoadsEmbeddedSpanishAndEnglishStrings()
+    public void Localization_HasEveryLanguage_AndEnglishForTheRest()
     {
         SetupLocalization.SetLanguage("es");
         Assert.Equal("Bienvenido a Scarlett", SetupLocalization.T("welcome.title"));
 
         SetupLocalization.SetLanguage("en");
         Assert.Equal("Welcome to Scarlett", SetupLocalization.T("welcome.title"));
+
+        SetupLocalization.SetLanguage("PT");
+        Assert.Equal("Boas-vindas à Scarlett", SetupLocalization.T("welcome.title"));
+
+        SetupLocalization.SetLanguage("fr");
+        Assert.Equal("en", SetupLocalization.CurrentCode);
     }
 }

@@ -53,6 +53,7 @@ public partial class MainWindow : Window
         if (detectedGames.Count > 0)
             TxtGameDir.Text = detectedGames[0];
 
+        FillLanguages();
         PopulatePortCombos();
         RefreshDetectedPortsList();
         ApplyLocalization();
@@ -72,12 +73,6 @@ public partial class MainWindow : Window
             }
         }
         catch { /* offline fallback already loaded */ }
-    }
-
-    private void OnToggleLanguage(object sender, RoutedEventArgs e)
-    {
-        SetupLocalization.SetLanguage(SetupLocalization.CurrentCode == "es" ? "en" : "es");
-        ApplyLocalization();
     }
 
     private void OnMinimizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

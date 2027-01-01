@@ -109,23 +109,18 @@ public sealed class WindowsPlatformProbe : IPlatformProbe
     public IReadOnlyList<string> CheckSystemReadinessWarnings(SetupPlan plan, HardwareProfile hardware)
     {
         var warnings = new List<string>();
-        bool es = SetupLocalization.CurrentCode == "es";
 
         if (plan.InstallLauncher)
         {
             bool hasVcRedist = CheckVcRedistInstalled();
             if (!hasVcRedist)
             {
-                warnings.Add(es
-                    ? "Falta Microsoft Visual C++ 2015–2022 Redistributable (x64). Puedes instalarlo con 1 clic desde Ajustes → Revisión de PC en Scarlett Launcher."
-                    : "Microsoft Visual C++ 2015–2022 Redistributable (x64) is missing. You can install it with 1 click inside Scarlett Launcher → Settings → PC Check.");
+                warnings.Add(SetupLocalization.T("warn.vcredist"));
             }
 
             if (hardware.RamGb > 0 && hardware.RamGb < 16)
             {
-                warnings.Add(es
-                    ? $"Tu equipo tiene {hardware.RamGb} GB de RAM (se recomiendan 16+ GB y archivo de paginación administrado por Windows para compilar shaders sin errores)."
-                    : $"Your PC has {hardware.RamGb} GB RAM (16+ GB and a Windows-managed pagefile are recommended to compile shaders smoothly).");
+                warnings.Add(SetupLocalization.F("warn.ram_fmt", hardware.RamGb));
             }
         }
 
@@ -136,9 +131,7 @@ public sealed class WindowsPlatformProbe : IPlatformProbe
             double freeGb = drive.AvailableFreeSpace / 1073741824.0;
             if (freeGb < 15.0)
             {
-                warnings.Add(es
-                    ? $"Queda poco espacio libre en {drive.Name} ({freeGb:F1} GB). Se recomiendan al menos 15 GB libres para cachés de shaders."
-                    : $"Low free disk space on {drive.Name} ({freeGb:F1} GB). At least 15 GB free is recommended for shader caches.");
+                warnings.Add(SetupLocalization.F("warn.space_fmt", drive.Name, freeGb));
             }
         }
         catch { }

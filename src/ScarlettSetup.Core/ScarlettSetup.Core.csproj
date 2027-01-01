@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>ScarlettSetup.Core</AssemblyName>
     <RootNamespace>ScarlettSetup.Core</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Authors>JAlquezar</Authors>
     <Company>Scarlett</Company>
     <Product>Scarlett Setup Core</Product>
@@ -19,6 +19,7 @@
     <EmbeddedResource Include="catalog\retired.json" LogicalName="ScarlettSetup.Core.catalog.retired.json" />
     <EmbeddedResource Include="locales\es.json" LogicalName="ScarlettSetup.Core.locales.es.json" />
     <EmbeddedResource Include="locales\en.json" LogicalName="ScarlettSetup.Core.locales.en.json" />
+    <EmbeddedResource Include="locales\pt.json" LogicalName="ScarlettSetup.Core.locales.pt.json" />
   </ItemGroup>
 
 </Project>

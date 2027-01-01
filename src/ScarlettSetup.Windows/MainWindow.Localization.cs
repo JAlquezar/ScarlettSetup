@@ -11,10 +11,23 @@ namespace ScarlettSetup.Windows;
 
 public partial class MainWindow
 {
+    private string _proposedName = "";
+
+    private void FillLanguages()
+    {
+        foreach ((string code, string name) in SetupLocalization.Languages)
+            CmbLanguage.Items.Add(new ComboBoxItem { Content = name, Tag = code, IsSelected = code == SetupLocalization.CurrentCode });
+        CmbLanguage.SelectionChanged += (_, _) =>
+        {
+            if (CmbLanguage.SelectedItem is not ComboBoxItem { Tag: string code }) return;
+            SetupLocalization.SetLanguage(code);
+            ApplyLocalization();
+        };
+    }
+
     private void ApplyLocalization()
     {
         Title = SetupLocalization.T("app.title");
-        TxtLangToggle.Text = SetupLocalization.CurrentCode == "es" ? "ES · Switch EN" : "EN · Cambiar ES";
 
         TxtWelcomeTitle.Text = SetupLocalization.T("welcome.title");
         TxtWelcomeDesc.Text = SetupLocalization.T("welcome.desc");
@@ -54,7 +67,7 @@ public partial class MainWindow
         TxtPortsDesc.Text = SetupLocalization.T("ports.desc");
         TxtRecHdr.Text = SetupLocalization.T("ports.rec_hdr");
         if (_recommendation is not null)
-            TxtRecReason.Text = SetupLocalization.CurrentCode == "es" ? _recommendation.ReasonEs : _recommendation.ReasonEn;
+            TxtRecReason.Text = _recommendation.Reason;
         TxtImportDetectedBanner.Text = SetupLocalization.F("ports.import_found_banner_fmt", _detectedSources.Count);
         TxtPortImportTitle.Text = SetupLocalization.T("ports.opt_import_title");
         TxtPortImportDesc.Text = SetupLocalization.T("ports.opt_import_desc");
@@ -72,6 +85,10 @@ public partial class MainWindow
 
         TxtSrvTitle.Text = SetupLocalization.T("srv.title");
         TxtSrvDesc.Text = SetupLocalization.T("srv.desc");
+        // The name that the wizard proposes follows the language; one that the player wrote stays.
+        string proposed = SetupLocalization.T("srv.default_name");
+        if (TxtServerName.Text == _proposedName) TxtServerName.Text = proposed;
+        _proposedName = proposed;
         TxtSrvNameLabel.Text = SetupLocalization.T("srv.name");
         TxtSrvVisLabel.Text = SetupLocalization.T("srv.visibility");
         ItemSrvPrivate.Content = SetupLocalization.T("srv.vis_private");

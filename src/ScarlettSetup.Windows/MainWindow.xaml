@@ -30,9 +30,7 @@
         <DockPanel VerticalAlignment="Center">
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
                       shell:WindowChrome.IsHitTestVisibleInChrome="True">
-            <Button x:Name="BtnLangToggle" Style="{StaticResource Btn}" Padding="10,4" FontSize="11.5" Margin="0,0,8,0" Click="OnToggleLanguage">
-              <TextBlock x:Name="TxtLangToggle" Text="ES / EN" FontWeight="Bold"/>
-            </Button>
+            <ComboBox x:Name="CmbLanguage" Width="116" Padding="10,4" FontSize="11.5" Margin="0,0,8,0" AutomationProperties.Name="Language"/>
             <Button Style="{StaticResource Btn}" Padding="10,4" Content="—" Click="OnMinimizeClick" Margin="0,0,4,0"/>
             <Button x:Name="BtnCloseWin" Style="{StaticResource Btn}" Padding="10,4" Content="✕" Click="OnCloseClick"/>
           </StackPanel>
@@ -49,7 +47,7 @@
       <Border Grid.Row="1" Background="#10141D" BorderBrush="{StaticResource Stroke}" BorderThickness="0,0,0,1" Padding="24,10">
         <DockPanel>
           <TextBlock x:Name="TxtStepCounter" DockPanel.Dock="Right" Text="1 / 6" FontFamily="Bahnschrift, Segoe UI" FontSize="12" FontWeight="Bold" Foreground="{StaticResource Scarlet}" VerticalAlignment="Center"/>
-          <TextBlock x:Name="TxtStepBreadcrumb" Text="Bienvenida" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+          <TextBlock x:Name="TxtStepBreadcrumb" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
         </DockPanel>
       </Border>
 
@@ -216,7 +214,7 @@
             <Border Style="{StaticResource Card}">
               <StackPanel>
                 <TextBlock x:Name="TxtSrvNameLabel" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                <TextBox x:Name="TxtServerName" Text="Mi Servidor Scarlett" Margin="0,0,0,12"/>
+                <TextBox x:Name="TxtServerName" Margin="0,0,0,12"/>
 
                 <Grid Margin="0,0,0,12">
                   <Grid.ColumnDefinitions>

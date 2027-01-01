@@ -71,13 +71,6 @@ public static class HardwareRecommendationEngine
             .OrderBy(p => Array.IndexOf(first, p.Id) is >= 0 and var place ? place : first.Length)];
 
         VramPresetRecommendation preset = RecommendVramPreset(hw);
-        string settings = $"{preset.ConsoleMode.ToUpperInvariant()} · {preset.FrameRate} FPS";
-        string name = ranked[0].Name;
-        (string es, string en) = hw.GpuVendor == GpuVendor.Unknown
-            ? ($"No hemos reconocido tu tarjeta gráfica. Te proponemos {name}, que admite NVIDIA, AMD e Intel ({settings}).",
-               $"We could not recognize your graphics card. We suggest {name}, which supports NVIDIA, AMD and Intel ({settings}).")
-            : ($"Tu tarjeta es {hw.GpuName}, con {hw.VramGb} GB de VRAM. Te recomendamos {name}, compatible con las tarjetas de esa marca ({settings}).",
-               $"Your card is {hw.GpuName}, with {hw.VramGb} GB of VRAM. We recommend {name}, which supports cards of that make ({settings}).");
-        return new HardwarePortRecommendation(ranked[0], ranked, preset, es, en);
+        return new HardwarePortRecommendation(ranked[0], ranked, preset, hw);
     }
 }

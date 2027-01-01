@@ -193,7 +193,7 @@ public sealed class GitHubReleaseClient
         CancellationToken ct = default)
     {
         if (requireSha256 && string.IsNullOrWhiteSpace(expectedSha256))
-            throw new InvalidDataException($"Release asset {asset.Name} lacks a verifiable SHA-256 checksum.");
+            throw new InvalidDataException(SetupLocalization.F("err.no_checksum_fmt", asset.Name));
 
         string tempZip = Path.Combine(Path.GetTempPath(), $"scarlett-setup-{Guid.NewGuid():N}.zip");
         string stageDir = Path.Combine(Path.GetTempPath(), $"scarlett-setup-stage-{Guid.NewGuid():N}");
@@ -206,7 +206,7 @@ public sealed class GitHubReleaseClient
             {
                 long actualSize = new FileInfo(tempZip).Length;
                 if (actualSize != asset.Size)
-                    throw new InvalidDataException($"Unexpected package size for {asset.Name} ({actualSize} vs {asset.Size}).");
+                    throw new InvalidDataException(SetupLocalization.F("err.size_fmt", asset.Name));
             }
 
             if (!string.IsNullOrWhiteSpace(expectedSha256))
@@ -214,7 +214,7 @@ public sealed class GitHubReleaseClient
                 await using FileStream fs = File.OpenRead(tempZip);
                 string actualSha = Convert.ToHexString(await SHA256.HashDataAsync(fs, ct)).ToLowerInvariant();
                 if (!actualSha.Equals(expectedSha256.Trim(), StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException($"SHA-256 verification failed for {asset.Name}.");
+                    throw new InvalidDataException(SetupLocalization.F("err.checksum_fmt", asset.Name));
             }
 
             Directory.CreateDirectory(stageDir);
